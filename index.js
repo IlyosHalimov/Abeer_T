@@ -4,7 +4,10 @@ const TelegramBot = require('node-telegram-bot-api');
 const token = process.env.BOT_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 
-// Savollar ro‘yxati
+// 🔐 Admin chat ID — o‘zingizning Telegram ID’ingizni yozing
+const ADMIN_ID = 123456789;
+
+// 📋 Savollar ro‘yxati
 const questions = [
   {
     text: "Mahsulotimiz yoqdimi?",
@@ -36,9 +39,17 @@ const questions = [
   }
 ];
 
-// Foydalanuvchi holatini saqlash
+// 🧠 Foydalanuvchi holatini saqlash
 let userState = {};
 
+// 📌 Bot menyusi
+bot.setMyCommands([
+  { command: "/start", description: "Savollarni boshlash" },
+  { command: "/info", description: "Abeer Tea haqida ma’lumot" },
+  { command: "/feedback", description: "Fikr bildirish" }
+]);
+
+// 🟢 /start komandasi
 bot.onText(/\/start/, (msg) => {
   const chatId = msg.chat.id;
   userState[chatId] = { step: 0, answers: [] };
@@ -46,16 +57,26 @@ bot.onText(/\/start/, (msg) => {
   sendQuestion(chatId);
 });
 
+// 📘 /info komandasi
+bot.onText(/\/info/, (msg) => {
+  bot.sendMessage(msg.chat.id, "☕ Abeer Tea — sizga sifatli va mazali choy taqdim etadi. Fikrlaringiz biz uchun muhim!");
+});
+
+// 🗣️ /feedback komandasi
+bot.onText(/\/feedback/, (msg) => {
+  bot.sendMessage(msg.chat.id, "Fikr bildirish uchun /start tugmasini bosing va savollarga javob bering.");
+});
+
+// 📤 Savol yuborish funksiyasi
 function sendQuestion(chatId) {
   const step = userState[chatId].step;
   const question = questions[step];
 
-  // Tugmalar dizayni: agar 2 ta bo‘lsa yonma-yon, ko‘p bo‘lsa alohida qatorda
   let keyboardLayout = [];
   if (question.options.length === 2) {
-    keyboardLayout.push(question.options);
+    keyboardLayout.push(question.options); // yonma-yon
   } else {
-    question.options.forEach(opt => keyboardLayout.push([opt]));
+    question.options.forEach(opt => keyboardLayout.push([opt])); // alohida qatorda
   }
 
   const options = {
@@ -69,12 +90,13 @@ function sendQuestion(chatId) {
   bot.sendMessage(chatId, question.text, options);
 }
 
+// 📥 Javobni qabul qilish
 bot.on('message', (msg) => {
   const chatId = msg.chat.id;
   const text = msg.text;
 
   if (!userState[chatId]) return;
-  if (text === "/start") return;
+  if (text === "/start" || text === "/info" || text === "/feedback") return;
 
   const step = userState[chatId].step;
   userState[chatId].answers.push(text);
@@ -85,11 +107,8 @@ bot.on('message', (msg) => {
   } else {
     bot.sendMessage(chatId, "Rahmat! Javoblaringiz saqlandi ✅");
 
-    const summary = userState[chatId].answers.map((a, i) => `${i+1}) ${questions[i].text} → ${a}`).join("\n");
-    bot.sendMessage(chatId, "Sizning javoblaringiz:\n\n" + summary);
-
-    const ADMIN_ID = chatId; // o‘zingizning ID’ingizni qo‘ying
-    bot.sendMessage(ADMIN_ID, `Yangi feedback:\n\n${summary}`);
+    const summary = userState[chatId].answers.map((a, i) => `${i + 1}) ${questions[i].text} → ${a}`).join("\n");
+    bot.sendMessage(ADMIN_ID, `🆕 Yangi feedback:\n\n${summary}`);
 
     delete userState[chatId];
   }
