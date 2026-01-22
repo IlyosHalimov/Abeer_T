@@ -5,7 +5,7 @@ const token = process.env.BOT_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 
 // 🔐 Admin chat ID — o‘zingizning Telegram ID’ingizni yozing
-const ADMIN_ID = 123456789;
+const ADMIN_ID = 6495579271;
 
 // 📋 Savollar ro‘yxati
 const questions = [
