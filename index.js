@@ -10,16 +10,16 @@ const ADMIN_ID = 6495579271;
 // 📋 Savollar ro‘yxati
 const questions = [
   {
+    text: "Siz erkakmisiz yoki ayol?",
+    options: ["👨 Erkak", "👩 Ayol"]
+  },
+  {
     text: "Mahsulotimiz yoqdimi?",
     options: ["✅ Ha", "❌ Yo‘q"]
   },
   {
     text: "Qaysi tomoni yoqdi?",
     options: ["🍵 Ta’mi", "🌸 Hidi", "💰 Narxi", "📦 Qadoqlanishi"]
-  },
-  {
-    text: "Siz erkakmisiz yoki ayol?",
-    options: ["👨 Erkak", "👩 Ayol"]
   },
   {
     text: "Mahsulotni yana sotib olasizmi?",
@@ -31,7 +31,7 @@ const questions = [
   },
   {
     text: "Qaysi turdagi choyni ko‘proq yoqtirasiz?",
-    options: ["⚫ Qora choy", "🟢 Ko‘k choy", "🌿 O‘simlik choyi"]
+    options: ["⚫ Qora choy Ceylon", "🟢 Ko‘k choy 8810", "🟢 Ko‘k choy 7710", "🌿 Jasmin oq choy"]
   },
   {
     text: "Bizning xizmatimizni qanday baholaysiz?",
