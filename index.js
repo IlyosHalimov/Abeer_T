@@ -4,38 +4,42 @@ const TelegramBot = require('node-telegram-bot-api');
 const token = process.env.BOT_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 
-// 🔐 Admin chat ID — o‘zingizning Telegram ID’ingizni yozing
-const ADMIN_ID = 6495579271;
+// 🔐 Admin ID — o‘zingizning Telegram ID’ingizni yozing
+const ADMIN_ID = 123456789;
+
+// 📊 Statistika
+let totalUsers = new Set();   // kirgan foydalanuvchilar ID’lari
+let feedbackCount = 0;        // fikr bildirganlar soni
 
 // 📋 Savollar ro‘yxati
 const questions = [
   {
-    text: "Siz erkakmisiz yoki ayol?",
+    text: "Jinsingiz?",
     options: ["👨 Erkak", "👩 Ayol"]
   },
   {
-    text: "Mahsulotimiz yoqdimi?",
-    options: ["✅ Ha", "❌ Yo‘q"]
+    text: "Yoshingiz nechida?",
+    options: ["18-25", "26-40", "41-55", "55+"]
   },
   {
-    text: "Qaysi tomoni yoqdi?",
-    options: ["🍵 Ta’mi", "🌸 Hidi", "💰 Narxi", "📦 Qadoqlanishi"]
+    text: "Оилада асосан ким чой сотиб олади?",
+    options: ["Ўзим", "Уйдагилар", "Отам", "Онам"]
   },
   {
-    text: "Mahsulotni yana sotib olasizmi?",
-    options: ["✅ Ha", "❌ Yo‘q"]
+    text: "Оилада ким чойни танлаб ичади?",
+    options: ["Ўзим", "Уйдагилар", "Отам", "Онам"]
   },
   {
-    text: "Do‘stlaringizga tavsiya qilasizmi?",
-    options: ["✅ Ha", "❌ Yo‘q"]
+    text: "Охирги марта қайси чойдан сотиб олгансиз?",
+    options: null // ❗ Matnli javob
   },
   {
-    text: "Qaysi turdagi choyni ko‘proq yoqtirasiz?",
-    options: ["⚫ Qora choy Ceylon", "🟢 Ko‘k choy 8810", "🟢 Ko‘k choy 7710", "🌿 Jasmin oq choy"]
+    text: "Нимага айнан шу чойни танлагансиз?",
+    options: ["Мазаси яхши", "Нархи маъқул", "Совға", "Маслаҳат", "Табиий", "Миллий бренд"]
   },
   {
-    text: "Bizning xizmatimizni qanday baholaysiz?",
-    options: ["⭐ 1", "⭐⭐ 2", "⭐⭐⭐ 3", "⭐⭐⭐⭐ 4", "⭐⭐⭐⭐⭐ 5"]
+    text: "Ўртача неча пуллик чой сотиб оласиз?",
+    options: ["5.000-10.000", "11.000-20.000", "21.000-40.000", "41.000+"]
   }
 ];
 
@@ -46,12 +50,17 @@ let userState = {};
 bot.setMyCommands([
   { command: "/start", description: "Savollarni boshlash" },
   { command: "/info", description: "Abeer Tea haqida ma’lumot" },
-  { command: "/feedback", description: "Fikr bildirish" }
+  { command: "/feedback", description: "Fikr bildirish" },
+  { command: "/stats", description: "Admin uchun statistika" }
 ]);
 
 // 🟢 /start komandasi
 bot.onText(/\/start/, (msg) => {
   const chatId = msg.chat.id;
+
+  // foydalanuvchini ro‘yxatga qo‘shamiz
+  totalUsers.add(chatId);
+
   userState[chatId] = { step: 0, answers: [] };
   bot.sendMessage(chatId, "Assalomu alaykum! ☕ Bu Abeer Tea bot. Sizdan bir nechta savollarga javob olamiz.");
   sendQuestion(chatId);
@@ -67,10 +76,27 @@ bot.onText(/\/feedback/, (msg) => {
   bot.sendMessage(msg.chat.id, "Fikr bildirish uchun /start tugmasini bosing va savollarga javob bering.");
 });
 
+// 📊 /stats komandasi (faqat admin uchun)
+bot.onText(/\/stats/, (msg) => {
+  if (msg.chat.id === ADMIN_ID) {
+    bot.sendMessage(ADMIN_ID,
+      `📊 Statistika:\n\n👥 Kirgan foydalanuvchilar: ${totalUsers.size}\n📝 Fikr bildirganlar: ${feedbackCount}`
+    );
+  } else {
+    bot.sendMessage(msg.chat.id, "Bu buyruq faqat admin uchun.");
+  }
+});
+
 // 📤 Savol yuborish funksiyasi
 function sendQuestion(chatId) {
   const step = userState[chatId].step;
   const question = questions[step];
+
+  if (!question.options) {
+    // Matnli javob kerak bo‘lsa
+    bot.sendMessage(chatId, question.text);
+    return;
+  }
 
   let keyboardLayout = [];
   if (question.options.length === 2) {
@@ -96,7 +122,7 @@ bot.on('message', (msg) => {
   const text = msg.text;
 
   if (!userState[chatId]) return;
-  if (text === "/start" || text === "/info" || text === "/feedback") return;
+  if (text.startsWith("/")) return; // komandalarni e’tiborsiz qoldiramiz
 
   const step = userState[chatId].step;
   userState[chatId].answers.push(text);
@@ -107,8 +133,13 @@ bot.on('message', (msg) => {
   } else {
     bot.sendMessage(chatId, "Rahmat! Javoblaringiz saqlandi ✅");
 
-    const summary = userState[chatId].answers.map((a, i) => `${i + 1}) ${questions[i].text} → ${a}`).join("\n");
+    const summary = userState[chatId].answers.map((a, i) => `${i+1}) ${questions[i].text} → ${a}`).join("\n");
+
+    // faqat admin uchun feedback
     bot.sendMessage(ADMIN_ID, `🆕 Yangi feedback:\n\n${summary}`);
+
+    // statistikani yangilash
+    feedbackCount++;
 
     delete userState[chatId];
   }
