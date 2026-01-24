@@ -5,7 +5,7 @@ const token = process.env.BOT_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 
 // 🔐 Admin ID — o‘zingizning Telegram ID’ingizni yozing
-const ADMIN_ID = 123456789;
+const ADMIN_ID = 6495579271;
 
 // 📊 Statistika
 let totalUsers = new Set();   // kirgan foydalanuvchilar ID’lari
@@ -133,7 +133,7 @@ bot.on('message', (msg) => {
   } else {
     bot.sendMessage(chatId, "Rahmat! Javoblaringiz saqlandi ✅");
 
-    const summary = userState[chatId].answers.map((a, i) => `${i+1}) ${questions[i].text} → ${a}`).join("\n");
+    const summary = userState[chatId].answers.map((a, i) => `${i + 1}) ${questions[i].text} → ${a}`).join("\n");
 
     // faqat admin uchun feedback
     bot.sendMessage(ADMIN_ID, `🆕 Yangi feedback:\n\n${summary}`);
